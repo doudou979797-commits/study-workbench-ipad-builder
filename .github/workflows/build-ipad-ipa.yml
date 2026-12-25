@@ -1,0 +1,117 @@
+name: Build iPad unsigned IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      html_url:
+        description: "Temporary direct URL of the built study workbench HTML"
+        required: true
+        type: string
+      html_sha256:
+        description: "Expected SHA256 hex digest of the HTML file"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build unsigned iOS IPA on macOS
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Capacitor 7.6.11
+        run: npm install --no-audit --no-fund 2>&1 | tee build.log
+
+      - name: Download offline HTML and verify SHA256
+        shell: bash
+        run: |
+          mkdir -p public
+          curl -fL --retry 4 --retry-delay 3 -A "Mozilla/5.0" "$HTML_URL" -o public/index.html 2>&1 | tee -a build.log
+          ls -lh public/index.html | tee -a build.log
+          echo "$HTML_SHA256  public/index.html" | shasum -a 256 -c - 2>&1 | tee -a build.log
+        env:
+          HTML_URL: ${{ inputs.html_url }}
+          HTML_SHA256: ${{ inputs.html_sha256 }}
+
+      - name: Generate web icons and manifest
+        shell: bash
+        run: |
+          (python3 -c "import PIL" || python3 -m pip install --quiet pillow) 2>&1 | tee -a build.log
+          python3 tools/assets.py web 2>&1 | tee -a build.log
+
+      - name: Generate native iOS Xcode project
+        run: npx cap add ios 2>&1 | tee -a build.log
+
+      - name: Brand iOS icon, splash and privacy permissions
+        run: python3 tools/assets.py ios 2>&1 | tee -a build.log
+
+      - name: Select Xcode 16 and install Pods
+        shell: bash
+        run: |
+          set -o pipefail
+          {
+            for v in 16.4 16.3 16.2 16.1 16.0; do
+              if [ -d "/Applications/Xcode_${v}.app" ]; then
+                sudo xcode-select -s "/Applications/Xcode_${v}.app"
+                break
+              fi
+            done
+            xcodebuild -version
+            pod --version
+            cd ios/App
+            pod install || pod install --repo-update
+          } 2>&1 | tee -a build.log
+
+      - name: Build Release iOS app (unsigned) and package IPA
+        shell: bash
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build 2>&1 | tee -a build.log
+
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name "*.app" -print -quit)
+          echo "APP_PATH=$APP_PATH" | tee -a build.log
+          test -n "$APP_PATH" && test -d "$APP_PATH"
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          (cd build && zip -qry ../StudyWorkbench-iPad-unsigned.ipa Payload)
+          ls -lh StudyWorkbench-iPad-unsigned.ipa | tee -a build.log
+
+      - name: Publish IPA to GitHub Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-${{ github.run_id }}
+          name: 学习工作台 iPad 安装包 #${{ github.run_number }}
+          body: "未签名真机 IPA，使用 iLoader / Sideloadly / AltStore 自签名安装。"
+          files: StudyWorkbench-iPad-unsigned.ipa
+          fail_on_unmatched_files: true
+
+      - name: Upload build.log on failure
+        if: failure()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ipa-${{ github.run_id }}
+          name: 学习工作台构建失败日志 #${{ github.run_number }}
+          files: build.log
+          fail_on_unmatched_files: false
