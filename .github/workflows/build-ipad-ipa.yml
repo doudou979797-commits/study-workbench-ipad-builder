@@ -46,14 +46,15 @@ jobs:
       - name: Generate web icons and manifest
         shell: bash
         run: |
-          (python3 -c "import PIL" || python3 -m pip install --quiet pillow) 2>&1 | tee -a build.log
-          python3 tools/assets.py web 2>&1 | tee -a build.log
+          python3 -m venv .pyenv 2>&1 | tee -a build.log
+          ./.pyenv/bin/pip install --quiet pillow 2>&1 | tee -a build.log
+          ./.pyenv/bin/python tools/assets.py web 2>&1 | tee -a build.log
 
       - name: Generate native iOS Xcode project
         run: npx cap add ios 2>&1 | tee -a build.log
 
       - name: Brand iOS icon, splash and privacy permissions
-        run: python3 tools/assets.py ios 2>&1 | tee -a build.log
+        run: ./.pyenv/bin/python tools/assets.py ios 2>&1 | tee -a build.log
 
       - name: Select Xcode 16 and install Pods
         shell: bash
