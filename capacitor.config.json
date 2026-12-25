@@ -1,0 +1,12 @@
+{
+  "appId": "com.family.studyworkbench",
+  "appName": "学习工作台",
+  "webDir": "public",
+  "bundledWebRuntime": false,
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false,
+    "backgroundColor": "#f5f7fc"
+  }
+}
