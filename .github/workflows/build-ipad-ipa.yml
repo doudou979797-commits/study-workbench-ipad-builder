@@ -98,6 +98,14 @@ jobs:
           (cd build && zip -qry ../StudyWorkbench-iPad-unsigned.ipa Payload)
           ls -lh StudyWorkbench-iPad-unsigned.ipa | tee -a build.log
 
+      - name: Upload IPA artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyWorkbench-iPad-IPA
+          path: StudyWorkbench-iPad-unsigned.ipa
+          if-no-files-found: error
+
       - name: Publish IPA to GitHub Release
         if: success()
         uses: softprops/action-gh-release@v2
