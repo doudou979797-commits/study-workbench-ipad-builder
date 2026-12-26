@@ -74,6 +74,7 @@ jobs:
             done
             xcodebuild -version
             pod --version
+            npx cap sync ios
             cd ios/App
             pod install || pod install --repo-update
           } 2>&1 | tee -a build.log
