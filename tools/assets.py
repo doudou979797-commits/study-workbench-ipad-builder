@@ -73,17 +73,28 @@ def mode_ios(master):
     pl_path = app / "Info.plist"
     pl = plistlib.loads(pl_path.read_bytes())
     pl["CFBundleDisplayName"] = "一品鲜"
-    pl["CFBundleShortVersionString"] = "2.1.0"
-    pl["CFBundleVersion"] = "210"
+    pl["CFBundleShortVersionString"] = "2.1.1"
+    pl["CFBundleVersion"] = "211"
     pl["NSCameraUsageDescription"] = "需要调用摄像头拍摄错题和手写笔记，用于还原干净试题。"
     pl["NSPhotoLibraryUsageDescription"] = "需要读取相册中的错题、试卷和笔记照片进行整理。"
     pl["NSPhotoLibraryAddUsageDescription"] = "需要把整理后的题目图片保存到相册。"
     pl["UIApplicationSupportsIndirectInputEvents"] = True
     pl["ITSAppUsesNonExemptEncryption"] = False
+    # 在 iPad「文件 App -> 我的 iPad -> 一品鲜」暴露 Documents 下的「备份」「导出」文件夹
+    pl["UIFileSharingEnabled"] = True
+    pl["LSSupportsOpeningDocumentsInPlace"] = True
     pl["LSApplicationCategoryType"] = "public.app-category.education"
     # 隐藏 iPad 顶部状态栏（左上角时钟、镜像/方向图标与右上角电量），原生沉浸观感
     pl["UIStatusBarHidden"] = True
     pl["UIViewControllerBasedStatusBarAppearance"] = False
+    # 苹果 ATS 规范：默认全部 HTTPS，显式关闭任意明文 HTTP 请求
+    pl["NSAppTransportSecurity"] = {"NSAllowsArbitraryLoads": False}
+    # iPad 支持横屏左右与竖屏，配合内置自适应布局
+    pl["UISupportedInterfaceOrientations"] = [
+        "UIInterfaceOrientationPortrait",
+        "UIInterfaceOrientationLandscapeLeft",
+        "UIInterfaceOrientationLandscapeRight",
+    ]
     pl_path.write_bytes(plistlib.dumps(pl, fmt=plistlib.FMT_XML, sort_keys=False))
     print("ios icons, splash, Info.plist updated")
 
