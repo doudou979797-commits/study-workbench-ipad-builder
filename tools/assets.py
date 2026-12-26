@@ -73,8 +73,8 @@ def mode_ios(master):
     pl_path = app / "Info.plist"
     pl = plistlib.loads(pl_path.read_bytes())
     pl["CFBundleDisplayName"] = "一品鲜"
-    pl["CFBundleShortVersionString"] = "2.0.0"
-    pl["CFBundleVersion"] = "200"
+    pl["CFBundleShortVersionString"] = "2.1.0"
+    pl["CFBundleVersion"] = "210"
     pl["NSCameraUsageDescription"] = "需要调用摄像头拍摄错题和手写笔记，用于还原干净试题。"
     pl["NSPhotoLibraryUsageDescription"] = "需要读取相册中的错题、试卷和笔记照片进行整理。"
     pl["NSPhotoLibraryAddUsageDescription"] = "需要把整理后的题目图片保存到相册。"
