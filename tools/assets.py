@@ -47,7 +47,7 @@ def mode_web(master):
     mask.paste(inner, (122, 122), m)
     mask.resize((512, 512), Image.LANCZOS).save(icons / "icon-512-maskable.png", optimize=True)
     manifest = {
-        "name": "学习工作台", "short_name": "学习工作台", "lang": "zh-CN",
+        "name": "一品鲜", "short_name": "一品鲜", "lang": "zh-CN",
         "start_url": "./index.html", "scope": "./", "display": "standalone", "orientation": "any",
         "background_color": "#f5f7fc", "theme_color": "#5f3fb8",
         "icons": [
@@ -72,13 +72,18 @@ def mode_ios(master):
         splash_bg.save(app / "Assets.xcassets" / "Splash.imageset" / name, optimize=True)
     pl_path = app / "Info.plist"
     pl = plistlib.loads(pl_path.read_bytes())
-    pl["CFBundleDisplayName"] = "学习工作台"
+    pl["CFBundleDisplayName"] = "一品鲜"
+    pl["CFBundleShortVersionString"] = "2.0.0"
+    pl["CFBundleVersion"] = "200"
     pl["NSCameraUsageDescription"] = "需要调用摄像头拍摄错题和手写笔记，用于还原干净试题。"
     pl["NSPhotoLibraryUsageDescription"] = "需要读取相册中的错题、试卷和笔记照片进行整理。"
     pl["NSPhotoLibraryAddUsageDescription"] = "需要把整理后的题目图片保存到相册。"
     pl["UIApplicationSupportsIndirectInputEvents"] = True
     pl["ITSAppUsesNonExemptEncryption"] = False
     pl["LSApplicationCategoryType"] = "public.app-category.education"
+    # 隐藏 iPad 顶部状态栏（左上角时钟、镜像/方向图标与右上角电量），原生沉浸观感
+    pl["UIStatusBarHidden"] = True
+    pl["UIViewControllerBasedStatusBarAppearance"] = False
     pl_path.write_bytes(plistlib.dumps(pl, fmt=plistlib.FMT_XML, sort_keys=False))
     print("ios icons, splash, Info.plist updated")
 
