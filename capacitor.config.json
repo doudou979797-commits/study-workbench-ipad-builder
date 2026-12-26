@@ -3,6 +3,7 @@
   "appName": "一品鲜",
   "webDir": "public",
   "bundledWebRuntime": false,
+  "loggingBehavior": "none",
   "ios": {
     "contentInset": "never",
     "allowsLinkPreview": false,
